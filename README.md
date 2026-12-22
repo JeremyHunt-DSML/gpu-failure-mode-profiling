@@ -1,12 +1,12 @@
-# Predictive Maintenance for Cloud GPU Infrastructure
+# Profiling Failed GPU Jobs
 
 [![Open in nbviewer](https://img.shields.io/badge/Open%20in-nbviewer-orange?logo=jupyter)](https://nbviewer.org/github/JeremyHunt-DSML/gpu-failure-mode-profiling/blob/main/gpu_failure_mode_profiling.ipynb)
 
-### A Failure-Mode Profiling Approach Using Unsupervised Learning
+### Sorting Cloud GPU Failures with Unsupervised Learning
 
-**The best clue that a GPU job was in trouble was how little it used the GPU. 82.5% of failed records averaged under 1% GPU use, compared to 31.1% of successful ones.**
+**One of the clearest signs that a GPU job was in trouble was how little it used the GPU. 82.5% of failed records averaged under 1% GPU use, compared to 31.1% of successful ones.**
 
-When a GPU job fails on a large cloud cluster, somebody has to figure out *why* - and right now that somebody is usually a tired on-call engineer sifting through telemetry logs at 2 a.m. This project automates that triage step. It takes the raw hardware telemetry from a failed job and sorts it into a named, actionable failure category, so infrastructure teams know where to point their attention instead of starting every postmortem from scratch.
+When a GPU job fails on a large cloud cluster, somebody has to figure out *why* - and right now that somebody is usually a tired on-call engineer sifting through telemetry logs at 2 a.m. This project is a prototype for that triage step. It takes the raw hardware telemetry from a failed job and sorts it into a named group, so infrastructure teams have a place to point their attention instead of starting every postmortem from scratch.
 
 ---
 
@@ -28,28 +28,28 @@ By then, *how* a job failed had turned out to be the more useful question anyway
 
 ## 📊 What We Found
 
-**Low GPU use is a warning sign.** When a record averaged under 1% GPU use, there was about a 48% chance it came from a failed job. At 1% or more, that dropped to 8%. Plenty of healthy jobs barely use the GPU too, so it isn't a death sentence, but it's a heck of a hint.
+**Low GPU use is a warning sign.** When a record averaged under 1% GPU use, there was about a 48% chance it came from a failed job. At 1% or more, that dropped to 8%. Plenty of healthy jobs barely use the GPU too, so it isn't a death sentence, but it's a heck of a hint. It holds up if you count jobs instead of records, too (82.7% vs. 31.3%). Out of all 10 sensors, only GPU memory use was a better clue, and it won by a hair.
 
 K-Means then sorted the 6,765 failed records (from 5,888 jobs) into four groups:
 
 | Cluster | Share | Name | What It Looks Like |
 |--------:|:-----:|:-----|:-------------------|
 | 0 | **79.1%** | Barely Touched the GPU | Every record averaged under 1% GPU use, and most never registered any |
-| 1 | 17.7% | Used the GPU, Then Failed | Put the GPU to work (about 19% on average), then went down |
+| 1 | 17.7% | Used the GPU, Then Failed | Averaged about 19% GPU use before going down, though 6% of them were still under 1% |
 | 2 | 2.9% | Heavy Network Traffic | Moved more than 20 times the data of the big group, but 78% of them barely used the GPU |
-| 3 | 0.2% | Extreme Outlier | 13 records with every metric off the charts - flagged for human review |
+| 3 | 0.2% | Extreme Outlier | 13 records with CPU, GPU, and memory use off the charts - flagged for human review |
 
 **Why four groups?** The silhouette score actually liked K=2 better (0.93 vs. 0.61), but only because it walls off 18 extreme outliers and lumps everything else into one giant bucket. K=4 is the first one that separates the jobs that barely touched the GPU from the ones that used it, and that's the split an on-call engineer would care about.
 
 **How much of that is us?** We built the low-GPU-use flag ourselves, so we took it away to see what would happen. The outliers and the network group held together, but the two biggest groups melted into one. So the 1% line is a useful one that we drew, not something the model discovered by itself.
 
-**Two more opinions:** Isolation Forest flagged all 13 of the extreme outliers and 62% of the network group, but only 2 of the 5,354 records in the big group. DBSCAN found the same split between jobs that used the GPU and jobs that didn't.
+**One and a half more opinions:** Isolation Forest flagged all 13 of the extreme outliers and 62% of the network group, but only 2 of the 5,354 records in the big group. DBSCAN looked like it agreed with our 1% line too, until we realized that our own flag had forced it to. Without the flag, its biggest group mixed 5,339 low-GPU records with 907 that used the GPU.
 
 ## 💡 The Business Takeaway
 
 **If a job is sitting on an expensive GPU and barely touching it, go find out why.** That one check would catch most of the failures in this dataset, along with a fair number of healthy jobs.
 
-We'd start with the launch logs. A bad launch is a good theory, but the telemetry can't prove it. The sensor readings are averages over a job's whole life, so they don't tell us when anything went wrong. Of the low-GPU failures with an end time on record, only 16% were over within a minute of being submitted, and 13% took more than an hour.
+We'd start with the launch logs. A bad launch is a good theory, but the telemetry can't prove it. The sensor readings are averages over a job's whole life, so they don't tell us when anything went wrong. Of the low-GPU failed records with an end time, only 16% were over within a minute of being submitted, and 13% took more than an hour.
 
 ## 🚦 Is It Production-Ready?
 
