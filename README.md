@@ -75,4 +75,4 @@ The first section downloads the dataset from Kaggle with `kagglehub` (about 3.8 
 
 ---
 
-*Part of my MS in Data Science & AI coursework. Built end-to-end in Python.*
+*Built end-to-end in Python.*
