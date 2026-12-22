@@ -26,7 +26,7 @@ A binary classifier needs both classes to learn anything, so that approach was d
 
 ## 📊 What the Model Found
 
-K-Means was run with **K=4** - a deliberate override of the silhouette score's preference for K=2. The reasoning: a tidy two-cluster split that lumps every non-initialization failure into one bucket is statistically cleaner but operationally useless. Four named categories that an infrastructure team would actually recognize beat a marginally better silhouette score every time.
+K-Means was run with **K=4** - a deliberate override of the silhouette score's preference for K=2. K=2 won that contest easily (0.89 vs. 0.29), but only because it walls off 17 extreme outliers and lumps the other 6,748 records into one giant bucket, initialization failures and mid-run faults together. That's a great score and a useless triage tool. We gave up cluster separation on purpose to get four categories an infrastructure team would actually recognize.
 
 The four clusters that fell out of 6,765 telemetry records (from 5,888 failed jobs) across 21 features:
 
