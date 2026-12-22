@@ -28,7 +28,7 @@ A binary classifier needs both classes to learn anything, so that approach was d
 
 K-Means was run with **K=4** — a deliberate override of the silhouette score's preference for K=2. The reasoning: a tidy two-cluster split that lumps every non-initialization failure into one bucket is statistically cleaner but operationally useless. Four named categories that an infrastructure team would actually recognize beat a marginally better silhouette score every time.
 
-The four clusters that fell out of ~6,765 failed jobs across 21 features:
+The four clusters that fell out of 6,765 telemetry records (from 5,888 failed jobs) across 21 features:
 
 | Cluster | Share | Failure Mode | What It Looks Like |
 |--------:|:-----:|:-------------|:-------------------|
@@ -39,7 +39,7 @@ The four clusters that fell out of ~6,765 failed jobs across 21 features:
 
 **Model quality:** silhouette score of 0.2969 and a Davies-Bouldin index of 1.4482 on the K=4 fit. Both reflect the interpretability-for-cleanliness trade-off baked into the K=4 choice, so they're read as context rather than as a leaderboard score.
 
-**The validation that mattered most was qualitative:** Isolation Forest independently flagged its anomalies almost entirely inside Cluster 1 — the same group the PCA plot and the profile heatmap had already fingered as the weird one. Two unrelated algorithms agreeing that a cluster is the genuine outlier group is a lot more reassuring than any single metric.
+**The validation that mattered most was qualitative:** Isolation Forest, working on its own, flagged all 13 Cluster 1 records as anomalies (the same group the PCA plot and the profile heatmap had already fingered as the weird one) while flagging only 4 of the 5,352 records in the big initialization-failure cluster. Most of its other anomalies landed in the mid-run fault cluster, which makes sense for the messier failures. Two unrelated algorithms agreeing on which group is the genuine outlier is a lot more reassuring than any single metric.
 
 ## 💡 The Business Takeaway
 
@@ -55,8 +55,19 @@ What it **can't** do — by construction — is predict failures before they occ
 
 ## 📁 What's in Here
 
-- `gpu_failure_mode_profiling.ipynb` — the full notebook: EDA, data prep, feature engineering, modeling, and evaluation, with commentary throughout
-- the formal project writeup as a companion PDF
+- `gpu_failure_mode_profiling.ipynb` - the full notebook: EDA, data prep, feature engineering, modeling, and evaluation, with commentary throughout
+- `cleaned_gpu_failures.csv` - the model-ready dataset the data-prep stage saves (6,765 rows, 21 features), so the modeling sections can run on their own
+- `project_writeup.pdf` - the formal project writeup
+- `requirements.txt` - Python packages
+
+## ▶️ Run It
+
+```bash
+pip install -r requirements.txt
+jupyter notebook gpu_failure_mode_profiling.ipynb   # Run All
+```
+
+The first section downloads the dataset from Kaggle with `kagglehub` (about 3.8 GB), which may ask you to sign in with a free Kaggle account. In a hurry? Start at **Model Building & Evaluation** (Section 9): it loads `cleaned_gpu_failures.csv` from this repo and reproduces every clustering result without the download.
 
 ## 📦 Data
 
